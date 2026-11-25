@@ -3,39 +3,21 @@ from collections import deque
 from typing import List, Sequence
 
 def _check_window(window: int, n: int) -> None:
-
     """Проверка размера окна."""
 
-    try:
-
-        is_valid = (
-
-            isinstance(window, int)
-
-            and not isinstance(window, bool)
-
-            and window >= 1
-
-            and window <= n
-
+    if not isinstance(window, int) or isinstance(window, bool):
+        raise ValueError(
+            f"window должно быть целым числом: {window!r}"
         )
 
-    except TypeError as err:
-
+    if window < 1:
         raise ValueError(
+            "window должно быть положительным"
+        )
 
-            f"window должно быть целым числом от 1 до {n}"
-
-        ) from err
-
-    if not is_valid:
-
+    if window > n:
         raise ValueError(
-
-            f"window должно быть целым числом от 1 до {n} "
-
-            f"(получено: {window!r})"
-
+            f"window ({window}) больше длины ряда ({n})"
         )
 
 def simple_moving_average(
@@ -63,32 +45,19 @@ def simple_moving_average(
     return result
 
 def centered_moving_average(
-
     data: Sequence[float],
-
     window: int
-
 ) -> List[float]:
-
     """Центрированная скользящая средняя."""
 
     _check_window(window, len(data))
 
     if window % 2 == 0:
+        raise ValueError(
+            "Для центрированной MA окно должно быть нечётным"
+        )
 
-        raise ValueError("Для центрированной MA окно должно быть нечётным")
-
-    sma = simple_moving_average(data, window)
-
-    result = [0.0] * len(data)
-
-    offset = window // 2
-
-    for i, value in enumerate(sma):
-
-        result[i + offset] = value
-
-    return result
+    return simple_moving_average(data, window)
 
 def exponential_moving_average(
 

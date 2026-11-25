@@ -22,10 +22,11 @@ from num_series import (
     centered_moving_average,
     exponential_moving_average,
     exponential_series,
-    benchmark_moving_average,
     save_series_json,
     load_series_auto,
 )
+
+from num_series.stats import skewness, kurtosis
 
 def build_series(kind: str, n: int, seed: int) -> List[float]:
 
@@ -143,22 +144,21 @@ def print_header(source: str) -> None:
     print("-" * 60)
 
 def print_stats(stats: dict) -> None:
-
-    """Печатает блок базовых статистических показателей."""
+    """Печатает блок статистических показателей."""
 
     print(f"Среднее арифметическое : {stats['mean']:>10.4f}")
-
     print(f"Медиана               : {stats['median']:>10.4f}")
-
     print(f"Размах (max - min)    : {stats['spread']:>10.4f}")
-
     print(
-
         f"min / max             : "
-
         f"{stats['min']:>10.4f} / {stats['max']:.4f}"
-
     )
+
+    if "skewness" in stats:
+        print(f"Асимметрия            : {stats['skewness']:>10.4f}")
+
+    if "kurtosis" in stats:
+        print(f"Эксцесс               : {stats['kurtosis']:>10.4f}")
 
 def print_footer() -> None:
 
@@ -353,8 +353,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 1
 
     try:
-
         stats = summarize(data)
+
+        if not args.load and args.kind == "exponential":
+            stats["skewness"] = skewness(data)
+            stats["kurtosis"] = kurtosis(data)
 
         sma = simple_moving_average(data, args.window)
 
