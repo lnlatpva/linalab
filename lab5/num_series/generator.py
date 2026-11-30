@@ -10,7 +10,7 @@ def _validate_n(n: int) -> None:
 
         is_positive_int = (n > 0) and (int(n) == n)
 
-    except (TypeError, ValueError) as err:
+    except (TypeError, ValueError, OverflowError) as err:
 
         raise ValueError(
 
@@ -43,6 +43,7 @@ def random_series(
     """Ряд из n равномерно распределённых случайных чисел на [low, high]."""
 
     _validate_n(n)
+    n = int(n)
 
     if low >= high:
 
@@ -73,6 +74,7 @@ def sine_series(
     """Синусоидальный ряд с аддитивным шумом."""
 
     _validate_n(n)
+    n = int(n)
 
     rng = random.Random(seed)
 
@@ -103,6 +105,7 @@ def trend_series(
     """Линейный тренд с возможным шумом."""
 
     _validate_n(n)
+    n = int(n)
 
     rng = random.Random(seed)
 
@@ -125,6 +128,7 @@ def exponential_series(
     """Генерация экспоненциального ряда для варианта 13."""
 
     _validate_n(n)
+    n = int(n)
 
     if not math.isfinite(lambd) or lambd <= 0:
 

@@ -133,3 +133,13 @@ class TestExponentialSeries:
     def test_invalid_n_raises(self, n):
         with pytest.raises(ValueError):
             exponential_series(n)
+
+    @pytest.mark.parametrize("generator", [
+        random_series,
+        sine_series,
+        trend_series,
+        exponential_series,
+    ])
+    def test_integral_float_length(self, generator):
+        result = generator(3.0)
+        assert len(result) == 3

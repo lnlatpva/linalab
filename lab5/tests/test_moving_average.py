@@ -109,6 +109,17 @@ class TestBenchmarkMovingAverage:
                 [1, 2], window=5, repeats=5
             )
 
+from num_series.moving_average import (
+    simple_moving_average_deque,
+)
+
+@pytest.mark.parametrize("window", [1, 3, 10, 100])
+def test_benchmark_deque_matches_list(window):
+    data = exponential_series(100, seed=42)
+    expected = simple_moving_average(data, window)
+    actual = simple_moving_average_deque(data, window)
+    assert actual == pytest.approx(expected)
+    
 # Индивидуальный вариант 13
 
 class TestExponentialSeriesSmoothing:

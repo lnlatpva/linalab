@@ -124,7 +124,7 @@ class TestExponentialCLI:
         ("--n", "0"),
         ("--n", "-5"),
         ("--window", "0"),
-        ("--window", "1000"),
+        ("--window", "1001"),
         ("--alpha", "0"),
         ("--alpha", "1.5"),
     ])
@@ -142,3 +142,77 @@ class TestExponentialCLI:
             "--unknown"
         )
         assert r.returncode == 2
+
+class TestVariant13Additional:
+
+    def test_sma_list_and_deque(self):
+
+        r = run_cli(
+            "--kind", "exponential",
+            "--n", "2000",
+            "--window", "10",
+            "--seed", "42",
+            "--json"
+        )
+
+        assert r.returncode == 0, r.stderr
+        result = json.loads(r.stdout)
+        assert len(result["data"]) == 2000
+        assert len(result["sma"]) == 1991
+        assert len(result["ema"]) == 2000
+        assert result["sma_deque"] == pytest.approx(
+            result["sma"]
+        )
+        assert all(
+            x > 0 and math.isfinite(x)
+            for x in result["data"]
+        )
+        assert all(
+            math.isfinite(x)
+            for x in result["stats"].values()
+        )
+
+    def test_json_with_benchmark(self):
+
+        r = run_cli(
+            "--kind", "exponential",
+            "--n", "100",
+            "--window", "10",
+            "--json",
+            "--benchmark"
+        )
+        assert r.returncode == 0, r.stderr
+        result = json.loads(r.stdout)
+        assert "benchmark" in result
+        assert result["benchmark"]["list"] >= 0
+        assert result["benchmark"]["deque"] >= 0
+
+    def test_csv_export_and_load(self, tmp_path):
+
+        path = tmp_path / "series.csv"
+        r1 = run_cli(
+            "--kind", "exponential",
+            "--n", "20",
+            "--window", "3",
+            "--seed", "42",
+            "--export", str(path),
+            "--json"
+        )
+        assert r1.returncode == 0, r1.stderr
+        r2 = run_cli(
+            "--load", str(path),
+            "--window", "3",
+            "--json"
+        )
+        assert r2.returncode == 0, r2.stderr
+        original = json.loads(r1.stdout)
+        loaded = json.loads(r2.stdout)
+        assert original["data"] == loaded["data"]
+
+    def test_default_parameters(self):
+
+        r = run_cli("--json")
+        assert r.returncode == 0, r.stderr
+        result = json.loads(r.stdout)
+        assert len(result["data"]) == 1000
+        assert len(result["sma"]) == 991

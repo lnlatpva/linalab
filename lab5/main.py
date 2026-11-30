@@ -19,9 +19,11 @@ from num_series import (
     trend_series,
     summarize,
     simple_moving_average,
+    simple_moving_average_deque,
     centered_moving_average,
     exponential_moving_average,
     exponential_series,
+    check_exponential_series,
     save_series_json,
     load_series_auto,
 )
@@ -200,7 +202,7 @@ def build_parser() -> argparse.ArgumentParser:
 
         type=int,
 
-        default=20,
+        default=1000,
 
         help="количество точек в ряде"
 
@@ -256,7 +258,7 @@ def build_parser() -> argparse.ArgumentParser:
 
         type=int,
 
-        default=3,
+        default=10,
 
         help="размер окна для скользящей средней"
 
@@ -326,7 +328,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
             save_series_json(data, args.save, meta=meta)
 
-            print(f"[сохранено] {args.save} ({len(data)} точек)")
+            print(f"[сохранено] {args.save} ({len(data)} точек)", file=sys.stderr if args.json else sys.stdout)
 
         except ValueError as err:
 
@@ -341,9 +343,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             export_series_csv(args.export, data)
 
             print(
-
-                f"[экспортировано] {args.export} ({len(data)} точек)"
-
+                f"[экспортировано] {args.export} ({len(data)} точек)",
+                file=sys.stderr if args.json else sys.stdout
             )
 
         except ValueError as err:
@@ -356,10 +357,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         stats = summarize(data)
 
         if not args.load and args.kind == "exponential":
+            if not check_exponential_series(data):
+                raise ValueError("Экспоненциальный ряд содержит некорректные значения")
             stats["skewness"] = skewness(data)
             stats["kurtosis"] = kurtosis(data)
 
         sma = simple_moving_average(data, args.window)
+
+        sma_deque = simple_moving_average_deque(data, args.window)
 
         ema = exponential_moving_average(data, args.alpha)
 
@@ -378,31 +383,42 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"Ошибка анализа: {err}", file=sys.stderr)
 
         return 1
+    
+    timings = None
 
+    if args.benchmark:
+        timings = benchmark_moving_average(
+        data,
+        args.window,
+        repeats=1000
+    )
+        
     if args.json:
+        
+        result = {
+
+            "source": source,
+            
+            "data": data,
+            
+            "stats": stats,
+            
+            "sma": sma,
+            
+            "sma_deque": sma_deque,
+            
+            "ema": ema,
+            
+            "cma": cma,
+        }
+
+        if timings is not None:
+            result["benchmark"] = timings
 
         print(json.dumps(
-
-            {
-
-                "source": source,
-
-                "data": data,
-
-                "stats": stats,
-
-                "sma": sma,
-
-                "ema": ema,
-
-                "cma": cma,
-
-            },
-
-            indent=2,
-
-            ensure_ascii=False
-
+        result,
+        indent=2,
+        ensure_ascii=False
         ))
 
         return 0
@@ -413,7 +429,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     print_series("Исходный ряд", data)
 
-    print_series(f"SMA (window={args.window})", sma)
+    print_series(f"SMA list (window={args.window})", sma)
+
+    print_series(f"SMA deque (window={args.window})", sma_deque)
 
     print_series(f"EMA (alpha={args.alpha})", ema)
 
@@ -429,16 +447,10 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # Замер производительности SMA
     
-    if args.benchmark:
+    if timings is not None:
+        
         print("-" * 60)
         print("Замер времени выполнения SMA (среднее за 1000 повторов):")
-
-        timings = benchmark_moving_average(
-            data,
-            args.window,
-            repeats=1000
-        )
-
         print(f" list  : {timings['list']:.8f} с")
         print(f" deque : {timings['deque']:.8f} с")
 
