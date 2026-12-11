@@ -64,8 +64,8 @@ def multi(reg, *, product=None, destination=None, status=None,
         sets.append(
             by_volume_range(
                 reg,
-                volume_lo or 0,
-                volume_hi or 1e18
+                volume_lo if volume_lo is not None else 0,
+                volume_hi if volume_hi is not None else 1e18
             )
         )
 

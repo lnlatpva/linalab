@@ -84,15 +84,13 @@ def cmd_search(reg):
     status = ask("Статус: ") or None
     d_from = ask("Дата с: ") or None
     d_to = ask("Дата по: ") or None
-
+    
     try:
-        vol_lo = float(
-            ask("Объём от (Enter = без ограничения): ") or 0
-        ) or None
+        lo = ask("Объём от (Enter = без ограничения): ")
+        hi = ask("Объём до (Enter = без ограничения): ")
 
-        vol_hi = float(
-            ask("Объём до (Enter = без ограничения): ") or 0
-        ) or None
+        vol_lo = float(lo) if lo else None
+        vol_hi = float(hi) if hi else None
 
     except ValueError:
         print("объём должен быть числом")
@@ -109,7 +107,7 @@ def cmd_search(reg):
         volume_hi=vol_hi
     )
 
-    ids = sort_ids(reg, ids, "date")
+    ids = sort_by_keys(reg, ids, "date")
 
     print(table(reg, ids) if ids else "ничего не найдено")
     print(f"записей: {len(ids)}")
